@@ -9,8 +9,15 @@ void Game::roll(int pins) {
 
 int Game::score() {
     int total = 0;
-    for (int pins : rolls_) {
-        total += pins;
+    int rollIndex = 0;
+    for (int frame = 0; frame < 10; ++frame) {
+        int first = rolls_[rollIndex];
+        int second = rolls_[rollIndex + 1];
+        total += first + second;
+        if (first + second == 10) {
+            total += rolls_[rollIndex + 2];
+        }
+        rollIndex += 2;
     }
     return total;
 }
