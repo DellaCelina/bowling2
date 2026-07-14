@@ -1,0 +1,15 @@
+# Visual Studio / MSBuild artifacts
+.vs/
+Debug/
+Release/
+x64/
+x86/
+*.pdb
+*.ilk
+*.log
+*.obj
+*.tlog
+*.user
+
+# NuGet restored packages (restore via `nuget restore`)
+packages/
