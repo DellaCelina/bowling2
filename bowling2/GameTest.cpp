@@ -29,6 +29,17 @@ TEST(GameTest, OneSpareAddsNextRollAsBonus) {
     EXPECT_EQ(16, game.score());
 }
 
+TEST(GameTest, OneStrikeAddsNextTwoRollsAsBonus) {
+    Game game;
+    game.roll(10);  // frame 1: strike (only 1 roll)
+    game.roll(3);
+    game.roll(4);   // frame 2: 3 + 4
+    for (int i = 0; i < 16; ++i) {
+        game.roll(0);  // frames 3-10: all gutter
+    }
+    EXPECT_EQ(24, game.score());
+}
+
 int main(int argc, char** argv) {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
