@@ -40,6 +40,14 @@ TEST(GameTest, OneStrikeAddsNextTwoRollsAsBonus) {
     EXPECT_EQ(24, game.score());
 }
 
+TEST(GameTest, PerfectGameScoresThreeHundred) {
+    Game game;
+    for (int i = 0; i < 12; ++i) {
+        game.roll(10);  // 12 strikes: 10 frames + 2 bonus rolls in the 10th
+    }
+    EXPECT_EQ(300, game.score());
+}
+
 int main(int argc, char** argv) {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
