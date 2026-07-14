@@ -1,13 +1,51 @@
 export const meta = {
   name: 'tdd-cycle',
-  description: 'Run one Red-Green-Refactor TDD cycle for a step of the Bowling Game Kata, then prepare a review package for the human',
-  whenToUse: 'When the user wants to drive one increment of TDD (red -> green -> verify/refactor loop -> review prep) for this repo. Call once per step; the caller decides after reviewing whether to run it again for the next step or a rework of the same step.',
+  description: 'Run one Red-Green-Refactor TDD cycle for a step of the Bowling Game Kata, then prepare a review package for the human. Also supports a commit-only mode once a human approves a step.',
+  whenToUse: 'When the user wants to drive one increment of TDD (red -> green -> verify/refactor loop -> review prep) for this repo. Call once per step; the caller decides after reviewing whether to run it again for the next step or a rework of the same step. Call with args.action === "commit" after a human approves a step\'s review, to commit it.',
   phases: [
     { title: 'Red' },
     { title: 'Green' },
     { title: 'Verify & Refactor' },
     { title: 'Review Prep' },
+    { title: 'Commit' },
   ],
+}
+
+// The workflow runtime has been observed to deliver `args` as a JSON-encoded
+// string (rather than the parsed object) when invoking a named workflow —
+// normalize defensively instead of trusting the declared type.
+let cfg = args
+if (typeof cfg === 'string') {
+  try {
+    cfg = JSON.parse(cfg)
+  } catch (e) {
+    throw new Error(`tdd-cycle got a string args that isn't valid JSON: ${cfg}`)
+  }
+}
+
+if (!cfg || typeof cfg !== 'object') {
+  throw new Error(`tdd-cycle requires an args object, got: ${JSON.stringify(args)}`)
+}
+
+if (cfg.action === 'commit') {
+  if (typeof cfg.step === 'undefined' || !cfg.stepName) {
+    throw new Error(`tdd-cycle commit action requires {step, stepName} — got: ${JSON.stringify(cfg)}`)
+  }
+  const commitStepDir = `docs/temp/step-${String(cfg.step).padStart(2, '0')}-${cfg.stepName}`
+  phase('Commit')
+  const commit = await agent(
+    `A human has approved step ${cfg.step} ("${cfg.stepName}") after reviewing ${commitStepDir}/REVIEW.md.
+${cfg.approvalNote ? `Reviewer note: ${cfg.approvalNote}` : ''}
+
+Stage and commit exactly the files belonging to this step (production code, test files, and the ${commitStepDir}/PLAN.md and REVIEW.md docs). Do not commit unrelated or stray changes — check git status first. Create one new commit, do not amend, do not push.`,
+    { label: 'commit', phase: 'Commit', agentType: 'tdd-commit' }
+  )
+  log(`COMMIT done for step ${cfg.step} ("${cfg.stepName}")`)
+  return { step: cfg.step, stepName: cfg.stepName, commit }
+}
+
+if (typeof cfg.step === 'undefined' || !cfg.stepName || !cfg.feature) {
+  throw new Error(`tdd-cycle requires {step, stepName, feature} for the default cycle action — got: ${JSON.stringify(cfg)}`)
 }
 
 const RED_SCHEMA = {
@@ -63,7 +101,7 @@ const REVIEW_SCHEMA = {
   required: ['reviewPath'],
 }
 
-const { step, stepName, feature, feedback } = args
+const { step, stepName, feature, feedback } = cfg
 const stepDir = `docs/temp/step-${String(step).padStart(2, '0')}-${stepName}`
 const MAX_VERIFY_REFACTOR_ITERATIONS = 5
 
